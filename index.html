@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tradutor de Gírias e Anotações</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+      color: #333;
+    }
+
+    .cartao {
+      background: #ffffff;
+      width: 100%;
+      max-width: 580px;
+      padding: 32px;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 {
+      font-size: 24px;
+      color: #2d3748;
+      margin-bottom: 8px;
+      text-align: center;
+    }
+
+    p.subtitulo {
+      font-size: 14px;
+      color: #718096;
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    textarea {
+      width: 100%;
+      height: 130px;
+      padding: 14px;
+      border: 2px solid #e2e8f0;
+      border-radius: 10px;
+      font-size: 15px;
+      font-family: inherit;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s;
+      margin-bottom: 16px;
+    }
+
+    textarea:focus {
+      border-color: #667eea;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: #667eea;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    button:hover {
+      background: #5a67d8;
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
+    .caixa-resultado {
+      margin-top: 24px;
+      padding: 16px;
+      background: #f7fafc;
+      border-left: 4px solid #667eea;
+      border-radius: 8px;
+      min-height: 60px;
+      font-size: 15px;
+      color: #2d3748;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="cartao">
+    <h1>Tradutor de Anotações</h1>
+    <p class="subtitulo">Cole seu texto com abreviações ou gírias para organizar</p>
+    
+    <textarea id="entrada" placeholder="Ex: hj o bagulho da fotossíntese foi mt daora, dps vou ver pq é vdd q a planta faz comida tb!"></textarea>
+    
+    <button onclick="traduzir()">Organizar texto</button>
+    
+    <div class="caixa-resultado" id="resultado">O texto traduzido vai aparecer aqui...</div>
+  </div>
+
+  <script>
+    const dicionario = {
+      // Abreviações de internet e escrita rápida
+      "q": "que", "vc": "você", "vcs": "vocês", "dps": "depois", "tb": "também",
+      "tbm": "também", "pq": "porque", "pqq": "porque", "prq": "porque", "tá": "está",
+      "ta": "está", "tô": "estou", "to": "estou", "tava": "estava", "tavam": "estavam",
+      "tão": "estão", "blz": "beleza", "flw": "falou", "vlw": "valeu", "obg": "obrigado",
+      "obgd": "obrigado", "bgd": "obrigado", "pfv": "por favor", "pf": "por favor",
+      "plmns": "pelo menos", "hj": "hoje", "ont": "ontem", "amnh": "amanhã", "agr": "agora",
+      "tds": "todos", "td": "tudo", "mto": "muito", "mt": "muito", "mtu": "muito",
+      "mta": "muita", "mtos": "muitos", "mtas": "muitas", "nd": "nada", "ngm": "ninguém",
+      "algm": "alguém", "qnd": "quando", "qdo": "quando", "qnt": "quanto", "qnto": "quanto",
+      "qnts": "quantos", "cmg": "comigo", "ctg": "contigo", "cm": "com", "cnm": "comigo",
+      "s": "sim", "n": "não", "nn": "não", "ñ": "não", "naum": "não", "num": "não",
+      "vdd": "verdade", "vdds": "verdades", "sdd": "saudade", "sdds": "saudades",
+      "msg": "mensagem", "msgs": "mensagens", "Zap": "WhatsApp", "net": "internet",
+      "pc": "computador", "cel": "celular", "cll": "celular", "app": "aplicativo",
+      "apps": "aplicativos", "att": "atualização", "info": "informação", "ex": "exemplo",
+      "obs": "observação", "pag": "página", "pg": "página", "cap": "capítulo", "prof": "professor",
+      "profa": "professora", "mat": "matemática", "port": "português", "hist": "história",
+      "geo": "geografia", "bio": "biologia", "quim": "química", "fis": "física",
+      "trab": "trabalho", "atv": "atividade", "exerc": "exercício", "res": "resposta",
+      "resp": "resposta", "perg": "pergunta", "def": "definição", "conceit": "conceito",
+      "p": "para", "pra": "para", "pro": "para o", "pras": "para as", "pros": "para os",
+      "c": "com", "d": "de", "eh": "é", "e": "é", "ae": "aí", "aí": "aí",
+      "ak": "aqui", "aki": "aqui", "aq": "aqui", "ali": "ali", "la": "lá",
+      "kd": "cadê", "kde": "cadê", "qlq": "qualquer", "qq": "qualquer", "msm": "mesmo",
+      "msmo": "mesmo", "msma": "mesma", "smp": "sempre", "smpr": "sempre", "nnc": "nunca",
+      "vzs": "vezes", "vz": "vez", "hrs": "horas", "hr": "hora", "min": "minutos",
+      "seg": "segundos", "fds": "fim de semana", "fdp": "fim de semana", "dmz": "demais",
+      "d+": "demais", "dms": "demais", "mrm": "mesmo", "slc": "nossa", "slk": "nossa",
+      "mds": "meu Deus", "pqp": "puxa vida", "aff": "nossa", "oxe": "nossa", "oxi": "nossa",
+      "eita": "nossa", "uai": "nossa", "bicho": "pessoa", "cara": "pessoa", "mano": "amigo",
+      "miga": "amiga", "migo": "amigo", "bro": "amigo", "parça": "amigo", "parceiro": "amigo",
+      "truta": "amigo", "véi": "amigo", "vei": "amigo", "velho": "amigo", "guri": "garoto",
+      "guria": "garota", "mlk": "garoto", "moleque": "garoto", "mina": "garota", "trampo": "trabalho",
+      "bico": "trabalho extra", "corre": "esforço", "rolê": "passeio", "role": "passeio",
+      "bagulho": "assunto", "parada": "coisa", "treco": "objeto", "negócio": "coisa",
+      "coisar": "resolver", "rolar": "acontecer", "rolou": "aconteceu", "daora": "legal",
+      "da hora": "legal", "massa": "legal", "top": "excelente", "brabo": "impressionante",
+      "braba": "impressionante", "irado": "incrível", "maneiro": "legal", "bacana": "legal",
+      "zica": "excelente", "bolado": "surpreso", "deboa": "tranquilo", "suave": "tranquilo",
+      "tranqs": "tranquilo", "sussa": "tranquilo", "paia": "sem graça", "mico": "vergonha",
+      "flopou": "fracassou", "hype": "empolgação", "cringe": "constrangedor", "tankar": "suportar",
+      "tancar": "suportar", "bizarro": "estranho", "sinistro": "intenso", "tenso": "complicado",
+      "pesado": "intenso", "osso": "difícil", "perrengue": "dificuldade", "tretas": "problemas",
+      "treta": "confusão", "caô": "mentira", "migué": "desculpa", "papo": "conversa",
+      "papear": "conversar", "resenha": "conversa", "fofoca": "boato", "spoiler": "antecipação",
+      "bugou": "falhou", "bug": "erro", "lag": "atraso", "travou": "parou",
+      "zoado": "estranho", "zoar": "brincar", "zueira": "brincadeira", "zoando": "brincando",
+      "pistola": "irritado", "bolada": "chateada", "bad": "tristeza", "chato": "desagradável",
+      "fofo": "gentil", "fofa": "gentil", "crush": "interesse", "shippar": "apoiar",
+      "gabaritar": "acertar tudo", "estudar": "estudar", "colar": "copiar", "bombou": "fez sucesso",
+      "mitou": "destacou-se", "mandou": "realizou", "arrebentou": "foi muito bem", "flopar": "falhar",
+      "bota": "coloca", "botar": "colocar", "bora": "vamos", "bó": "vamos",
+      "vamo": "vamos", "tamo": "estamos", "tmj": "estamos juntos", "valeu": "obrigado",
+      "falou": "até logo", "abç": "abraço", "abçs": "abraços", "bjs": "beijos",
+      "bj": "beijo", "sério": "verdadeiramente", "juro": "garanto", "ctz": "certeza",
+      "cmz": "certeza", "pdc": "pode crer", "pd": "pode", "podecrer": "concordo",
+      "tipo": "por exemplo", "tendeu": "entendeu", "entendi": "compreendi", "saquei": "entendi",
+      "sacar": "entender", "ligar": "prestar atenção", "ligado": "atento", "vacilo": "erro",
+      "vacilou": "errou", "manjar": "entender bem", "manja": "entende bem", "ferrou": "complicou",
+      "danou": "complicou", "vish": "nossa", "nussa": "nossa", "caramba": "nossa",
+      "pô": "puxa", "po": "puxa", "opa": "olá", "eae": "olá", "fala": "olá",
+      "salve": "olá", "tranquilão": "muito tranquilo", "suavão": "muito tranquilo", "depois": "depois",// --- ESCOLA, ESTUDOS E PROVAS ---
+      "prova": "avaliação", "simulado": "teste prático", "rec": "recuperação",
+      "dependência": "matéria pendente", "dp": "matéria pendente", "faltou": "ausentou-se",
+      "gazear": "faltar à aula", "matar": "faltar à", "cola": "cópia",
+      "chutar": "adivinhar", "chute": "palpite", "zerei": "tirei nota zero",
+      "bombei": "fui mal", "passei": "fui aprovado", "reprovei": "não fui aprovado",
+      "lição": "tarefa", "dever": "tarefa", "caderno": "anotações",
+      "apostila": "material", "resumão": "resumo completo", "redação": "texto dissertativo",
+      "apresentar": "expor", "slide": "apresentação", "slides": "apresentações",
+      "nota": "pontuação", "média": "nota média", "ponto": "pontuação",
+
+      // --- JOGOS E INTERNET ---
+      "noob": "iniciante", "nb": "iniciante", "pro": "profissional", "tryhard": "esforçado",
+      "nerf": "redução", "buff": "melhoria", "skin": "visual", "xp": "experiência",
+      "upando": "evoluindo", "upar": "evoluir", "farmar": "acumular", "farm": "coleta",
+      "loot": "recompensa", "drop": "item", "boss": "chefe", "quest": "missão",
+      "respawn": "retorno", "afk": "ausente", "gg": "bom jogo", "wp": "bem jogado",
+      "ez": "fácil", "op": "muito forte", "glitch": "falha", "crashou": "fechou sozinho",
+      "crash": "travamento", "ping": "latência", "fps": "quadros por segundo", "server": "servidor",
+      "solo": "sozinho", "duo": "em dupla", "squad": "equipe", "team": "equipe",
+      "feed": "mural", "story": "história", "stories": "histórias", "reels": "vídeos curtos",
+      "post": "publicação", "postar": "publicar", "like": "curtida", "likes": "curtidas",
+      "sub": "inscrito", "follow": "seguir", "unfollow": "deixar de seguir", "dm": "mensagem direta",
+      "inbox": "mensagem privada", "pv": "privado", "print": "captura de tela", "printar": "capturar tela",
+      "stalkear": "observar perfil", "troll": "brincadeira", "trollar": "enganar", "meme": "piada",
+      "viral": "muito compartilhado", "trend": "tendência", "challenge": "desafio", "live": "transmissão ao vivo",
+      "vlog": "vídeo diário", "react": "reação", "review": "análise", "unboxing": "abertura",
+
+      // --- CONVERSA E DIA A DIA ---
+      "falando": "dizendo", "dizendo": "falando", "falei": "disse", "mandei": "enviei",
+      "mandar": "enviar", "cheguei": "cheguei", "sair": "partir", "partiu": "vamos",
+      "cola": "compareça", "colar": "comparecer", "brota": "apareça", "brotar": "aparecer",
+      "chega": "venha", "vazando": "saindo", "vazar": "ir embora", "sumiu": "desapareceu",
+      "sumir": "desaparecer", "vacilando": "errando", "moscando": "distraído", "moscar": "se distrair",
+      "viajando": "distraindo-se", "viajar": "se distrair", "chapar": "exagerar", "pirou": "enlouqueceu",
+      "surtou": "ficou agitado", "surto": "agitação", "tranquilo": "calmo", "de boas": "tranquilo",
+      "firmeza": "combinado", "fechou": "combinado", "fechado": "combinado", "tamo junto": "estamos juntos",
+      "valendo": "confirmado", "certo": "correto", "show": "excelente", "sensacional": "muito bom",
+      "sinistra": "intensa", "monstro": "muito bom", "fera": "especialista", "craque": "muito bom",
+      "gênio": "muito inteligente", "mestre": "especialista", "lenda": "referência", "mito": "referência",
+      "fraco": "mediano", "básico": "simples", "fácil": "simples", "moleza": "muito fácil",
+      "mamão": "muito fácil", "pedreira": "muito difícil", "embaçado": "complicado", "complicou": "ficou difícil",
+      "ferrado": "em apuros", "lascado": "em apuros", "quebrado": "sem dinheiro", "duro": "sem dinheiro",
+      "liso": "sem dinheiro", "grana": "dinheiro", "bufunfa": "dinheiro", "trocado": "pouco dinheiro",
+      "caro": "custoso", "barato": "econômico", "pechincha": "bom preço", "trampando": "trabalhando",
+      "ralando": "se esforçando", "ralar": "se esforçar", "suar": "se esforçar", "correr": "buscar",
+      "correndo": "buscando", "ajeitar": "organizar", "arrumar": "organizar", "dar um jeito": "resolver",
+      "desenrolar": "resolver", "desenrolado": "ágil", "esperto": "atento", "ligadão": "muito atento",
+      "antenado": "atualizado", "atualizado": "informado", "por dentro": "informado", "por fora": "desinformado",
+      "boiando": "sem entender", "voando": "distraído", "perdido": "confuso", "confuso": "sem clareza",
+      "complicado": "difícil", "simples": "direto", "direto": "objetivo", "reto": "direto",
+      "papo reto": "sinceramente", "na real": "na verdade", "de verdade": "realmente", "sério mesmo": "realmente",
+      "sem caô": "sem mentira", "sem zoação": "sem brincadeira", "na moral": "com respeito",
+      "por favorzinho": "por favor", "brigadão": "muito obrigado", "valeuzao": "muito obrigado",
+      "tchau": "até logo", "inteh": "até mais", "até": "até logo", "flws": "até logo",
+      "xau": "até logo", "abração": "grande abraço", "beijão": "grande beijo", "dormir": "descansar",
+      "capotar": "dormir rápido", "apagar": "dormir profundamente", "acordar": "despertar", "madrugar": "ficar acordado até tarde",
+      "virar a noite": "não dormir", "rango": "comida", "rangando": "comendo", "boia": "comida",
+      "larica": "fome", "brotado": "aparecido", "maneira": "legal", "daorinha": "legal",
+      "massinha": "legal", "topzera": "muito bom", "brabíssimo": "muito impressionante",
+      "iradíssimo": "muito incrível", "bizarra": "estranha", "tensa": "complicada", "paia demais": "muito sem graça",
+      "zoadão": "muito estranho", "doida": "estranha", "maluco": "estranho", "doido": "diferente",
+      "biruta": "confuso", "chavoso": "estiloso", "estileira": "estilo", "look": "visual",
+      "outfit": "roupa", "trampos": "trabalhos", "rolês": "passeios", "treinos": "exercícios",
+      "gás": "energia", "ânimo": "disposição", "pilha": "disposição", "desânimo": "cansaço",
+      "preguiça": "indisposição", "lesado": "lento", "lerdo": "devagar", "ligeiro": "rápido",
+      "voado": "muito rápido", "flash": "muito rápido", "demora": "atraso", "atrasou": "chegou tarde",// --- GÍRIAS REGIONAIS DO BRASIL ---
+      // Sul (PR, SC, RS)
+      "bah": "nossa", "tchê": "amigo", "tri": "muito", "guri": "menino", "guria": "menina",
+      "piá": "menino", "piazinho": "menino pequeno", "gurizada": "pessoal", "piazada": "pessoal",
+      "capaz": "de forma alguma", "barbaridade": "nossa", "mas bah": "nossa", "deu boa": "deu certo",
+      "deu ruim": "deu errado", "lago": "muito", "lagartear": "tomar sol", "cusco": "cachorro",
+      "berga": "tangerina", "bergamota": "tangerina", "guaipeca": "cachorro", "chinelão": "desorganizado",
+      "xucro": "rústico", "gauchada": "pessoal", "da hora": "legal", "tri bom": "muito bom",
+
+      // Nordeste
+      "oxente": "nossa", "vixe": "nossa", "arretado": "muito bom", "arretada": "muito boa",
+      "avexado": "apressado", "avexada": "apressada", "aperreado": "preocupado", "aperreada": "preocupada",
+      "cabra": "pessoa", "morgado": "desanimado", "morgada": "desanimada", "bizonho": "estranho",
+      "fuleco": "de má qualidade", "mangar": "rir de alguém", "pantim": "frescura", "abestalhado": "bobo",
+      "alinhado": "arrumado", "arrodear": "contornar", "batendo perna": "passeando", "buxixo": "fofoca",
+      "coroa": "pessoa mais velha", "dengoso": "carinhoso", "esquentar a cabeça": "preocupar-se",
+      "fuzuê": "confusão", "gastura": "incômodo", "liso": "sem dinheiro", "mainha": "mãe",
+      "painho": "pai", "tabacudo": "bobo", "visse": "viu", "xodó": "favorito",
+
+      // Norte
+      "égua": "nossa", "pai d'égua": "muito bom", "maninho": "amigo", "maninha": "amiga",
+      "brocar": "mandar muito bem", "esculacho": "exagero", "leseira": "bobeira", "mufino": "indisposto",
+      "pitiú": "cheiro forte", "ralado": "machucado", "tu": "você", "bora logo": "vamos rápido",
+      "cabuloso": "impressionante", "cabulosa": "impressionante", "de rocha": "com certeza",
+
+      // Sudeste e Centro-Oeste
+      "trem": "coisa", "sô": "amigo", "nu": "nossa", "nó": "nossa", "bão": "bom",
+      "bao": "bom", "cadê": "onde está", "caçamba": "nossa", "de lei": "certo",
+      "firme": "certo", "jão": "bobo", "marrento": "orgulhoso", "marrenta": "orgulhosa",
+      "chave": "muito legal", "chavão": "muito legal", "brabo demais": "muito bom", "pocar": "estourar",
+      "pocou": "aconteceu muito bem", "esmerilhou": "foi excelente", "ralando o peito": "se esforçando",
+      "tá ligado": "entendeu", "tlgd": "entendeu", "pode pá": "com certeza", "pdp": "com certeza",
+      "visão": "ideia", "salve salve": "olá", "coé": "olá", "qual é": "o que houve",
+      "qualfoi": "o que houve", "manda a boa": "diga a novidade", "de crias": "de amigos",
+
+      // --- MAIS GÍRIAS MUITO USADAS NO BRASIL TODO ---
+      "affs": "nossa", "eita nós": "nossa", "vixe maria": "nossa", "credo": "que susto",
+      "socorro": "nossa", "chocado": "surpreso", "chocada": "surpresa", "passado": "surpreso",
+      "passada": "surpresa", "morto": "muito cansado", "morta": "muito cansada", "acabado": "muito cansado",
+      "só o pó": "muito cansado", "pilhado": "animado", "pilhada": "animada", "animadão": "muito animado",
+      "boladão": "muito surpreso", "chateado": "triste", "depre": "triste", "zoado": "brincando",
+      "tá osso": "está difícil", "tá puxado": "está difícil", "puxado": "difícil", "correria": "rotina intensa",
+      "batalha": "esforço", "foco": "concentração", "garra": "determinação", "raça": "esforço",
+      "manda ver": "faça bem", "bota pra quebrar": "faça muito bem", "detonou": "foi muito bem",
+      "destruiu": "foi excelente", "arrasou": "foi muito bem", "lacrou": "acertou em cheio",
+      "pisou": "destacou-se", "gastou": "divertiu-se", "curtir": "aproveitar", "curtindo": "aproveitando",
+      "se liga": "preste atenção", "fica ligado": "fique atento", "escuta só": "preste atenção",
+      "de boas na lagoa": "muito tranquilo", "suave na nave": "muito tranquilo", "tranquilex": "tranquilo",
+      "zero bala": "novo", "zero": "novo", "tinindo": "muito novo", "novinho": "muito novo",
+      "velharia": "coisa antiga", "fuleiro": "ruim", "furada": "má ideia", "roubada": "má ideia",
+      "cilada": "problema", "friagem": "frio intenso", "toró": "chuva forte", "pé d'água": "chuva forte",
+      "mormaço": "calor úmido", "suadeira": "muito calor", "bobeira": "coisa sem importância",
+      "bobagem": "besteira", "besteira": "coisa simples", "mole": "fácil", "baba": "muito fácil",
+      "bico": "coisa fácil", "batata": "certeza", "tiro e queda": "garantido", "na mosca": "exatamente", // --- ABREVIAÇÕES DE CHAT E REDES SOCIAIS (PORTUGUÊS) ---
+      "rs": "risos", "rsrs": "risos", "kkk": "risos", "kkkk": "risos", "haha": "risos",
+      "bjs": "beijos", "bjo": "beijo", "bj": "beijo", "abç": "abraço", "abs": "abraços",
+      "obg": "obrigado", "obgd": "obrigado", "obgda": "obrigada", "vlw": "valeu",
+      "flw": "falou", "tmj": "estamos juntos", "blz": "beleza", "suave": "tranquilo",
+      "pprt": "papo reto", "sdds": "saudades", "sdd": "saudade", "mds": "meu Deus",
+      "nossa": "nossa", "pfv": "por favor", "pfvr": "por favor", "pf": "por favor",
+      "pls": "por favor", "plz": "por favor", "q": "que", "pq": "porque", "pqq": "porque",
+      "vc": "você", "vcs": "vocês", "tb": "também", "tbm": "também", "dps": "depois",
+      "hj": "hoje", "agr": "agora", "ont": "ontem", "amnh": "amanhã", "fds": "fim de semana",
+      "td": "tudo", "tds": "todos", "nd": "nada", "ngm": "ninguém", "algm": "alguém",
+      "qnd": "quando", "qdo": "quando", "qnt": "quanto", "qnts": "quantos", "msm": "mesmo",
+      "smp": "sempre", "nnc": "nunca", "vdd": "verdade", "ctz": "certeza", "cmg": "comigo",
+      "ctg": "contigo", "msg": "mensagem", "msgs": "mensagens", "pv": "privado",
+      "tlg": "entendeu", "tlgd": "entendeu", "pdc": "pode crer", "pdp": "pode pá",
+      "slc": "nossa", "slk": "nossa", "qlq": "qualquer", "qq": "qualquer", "kd": "cadê",
+      "ak": "aqui", "aki": "aqui", "aq": "aqui", "mt": "muito", "mto": "muito",
+      "mta": "muita", "mtos": "muitos", "mtas": "muitas", "dmz": "demais", "dms": "demais",
+      "att": "atualização", "adm": "administrador", "mod": "moderador", "fb": "Facebook",
+      "ig": "Instagram", "insta": "Instagram", "tt": "Twitter", "yt": "YouTube",
+      "wpp": "WhatsApp", "wp": "WhatsApp", "zap": "WhatsApp", "tt": "TikTok",
+      "info": "informação", "ex": "exemplo", "obs": "observação", "ref": "referência",
+      "link": "endereço", "bio": "biografia", "ft": "foto", "fts": "fotos",
+      "vid": "vídeo", "vids": "vídeos", "vdc": "vai dar certo", "ndv": "nada a ver",
+      "tdv": "tudo a ver", "sqn": "só que não", "qsf": "quase sempre", "dxa": "deixa",
+      "bota": "coloca", "vamu": "vamos", "tamo": "estamos", "eh": "é", "ehs": "é isso",
+
+      // --- SIGLAS DE INTERNET EM INGLÊS (MUITO USADAS NO BRASIL) ---
+      "btw": "aliás", "idk": "não sei", "imo": "na minha opinião", "imho": "na minha humilde opinião",
+      "omg": "meu Deus", "tbh": "para ser sincero", "ngl": "não vou mentir", "brb": "já volto",
+      "gtg": "preciso ir", "ttyl": "falo com você depois", "afk": "longe do teclado",
+      "irl": "na vida real", "fyi": "para sua informação", "asap": "o mais rápido possível",
+      "diy": "faça você mesmo", "faq": "perguntas frequentes", "pov": "ponto de vista",
+      "tbt": "lembrança", "lol": "muitos risos", "lmao": "muitos risos", "jk": "estou brincando",
+      "np": "sem problema", "yw": "de nada", "ty": "obrigado", "thx": "obrigado",
+      "rn": "agora mesmo", "fr": "de verdade", "frfr": "muito de verdade", "cap": "mentira",
+      "nocap": "sem mentira", "sus": "suspeito", "vibe": "clima", "mood": "humor",
+      "fav": "favorito", "bio": "perfil", "dm": "mensagem direta", "pm": "mensagem privada",
+      "gg": "bom jogo", "gl": "boa sorte", "hf": "divirta-se", "wp": "bem jogado",// --- AMIZADE, FAMÍLIA E FORMAS DE CHAMAR ---
+      "mn": "mano", "mns": "manos", "fi": "filho", "fio": "filho", "fia": "filha",
+      "mnh": "minha", "miga": "amiga", "migo": "amigo", "amg": "amigo", "amgs": "amigos",
+      "amga": "amiga", "amgas": "amigas", "parça": "amigo", "prc": "parceiro", "prça": "parça",
+      "bro": "irmão", "brother": "irmão", "brow": "irmão", "irmao": "irmão", "irm": "irmão",
+      "irmo": "irmão", "sis": "irmã", "cumpadi": "compadre", "cmp": "compadre",
+      "velho": "amigo", "veio": "amigo", "vei": "amigo", "véi": "amigo", "véio": "amigo",
+      "chegado": "amigo", "chgd": "chegado", "colega": "amigo", "clg": "colega",
+      "camarada": "amigo", "truta": "amigo", "consagrado": "amigo", "patrão": "amigo",
+      "chefe": "amigo", "campeão": "amigo", "fera": "amigo", "guerreiro": "amigo",
+      "guerreira": "amiga", "cria": "amigo", "cr": "cria", "aliado": "amigo",
+      "aliada": "amiga", "fechamento": "grande amigo", "brotheragem": "amizade",
+      "bicho": "amigo", "rapaz": "amigo", "moço": "rapaz", "moça": "garota",
+      "mç": "moço", "mlk": "garoto", "mlks": "garotos", "mlka": "garota",
+      "guri": "garoto", "guria": "garota", "pia": "garoto", "piá": "garoto",
+      "mina": "garota", "minha": "minha", "gatinha": "amiga", "nenem": "querido",
+      "bb": "querido", "fofa": "querida", "fofo": "querido", "anjo": "amigo",
+      "lenda": "grande amigo", "mito": "grande amigo", "tmj": "estamos juntos",
+      "tmjuntao": "estamos juntos", "nois": "nós", "nóis": "nós", "ehnois": "somos nós",
+      "fam": "família", "fml": "família", "pessoal": "turma", "galera": "turma",
+      "glr": "galera", "turminha": "turma", "bando": "turma", "bonde": "grupo de amigos",
+      "tropa": "grupo de amigos", "squad": "equipe", "grupinho": "grupo",
+      "clã": "grupo de amigos", "pai": "pai", "mae": "mãe", "mãezona": "mãe",
+      "paizão": "pai", "vô": "avô", "vó": "avó", "dindo": "padrinho",
+      "dinda": "madrinha", "primo": "primo", "prima": "prima", "cunha": "cunhado",
+      "sograo": "sogro", "sogrona": "sogra", "tio": "tio", "tia": "tia",
+      "vz": "vizinho", "vizim": "vizinho", "dono": "dono", "dona": "dona"
+    };
+
+    function traduzir() {
+      const texto = document.getElementById("entrada").value;
+      if (!texto.trim()) {
+        document.getElementById("resultado").innerText = "Digite alguma coisa primeiro!";
+        return;
+      }
+
+      // Separa palavras mantendo espaços e pontuações
+      const traduzido = texto.replace(/[\p{L}\p{N}+]+/gu, (palavra) => {
+        const minuscula = palavra.toLowerCase();
+        return dicionario[minuscula] ? dicionario[minuscula] : palavra;
+      });
+
+      document.getElementById("resultado").innerText = traduzido;
+    }
+  </script>
+
+</body>
+</html>
